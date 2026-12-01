@@ -12,6 +12,47 @@ routing entries here only.
 # wireless, battery, interposer, board, gyro, display, sep, rf, storage, audio.
 
 SMC_BITMASK_ARCHITECTURES = {
+    # iPhone Air (target d23, iPhone18,4)
+    "ARCH_IPHONE_17_AIR": {
+        0x800000: {
+            "description": "USB-C Charging Port Flex Assembly (TAOP)",
+            "suspected_hardware": "USB-C Port Flex Assembly",
+            "components": "charging",
+        },
+        0x1000000: {
+            "description": "Front Earpiece / Proximity & Ambient Light Sensor Flex (TAOC)",
+            "suspected_hardware": "Front Earpiece Sensor Flex",
+            "components": "front_als",
+        },
+        0x2000000: {
+            "description": "Wireless Charging Coil / MagSafe Assembly (TAOJ)",
+            "suspected_hardware": "Wireless Charging / MagSafe Coil",
+            "components": "wireless",
+        },
+    },
+    # iPhone 17 series (targets v53, v54, v57, iPhone18,1/2/3)
+    "ARCH_IPHONE_17": {
+        0x100000: {
+            "description": "Interposer / Sandwich Board Sensor Bus (TAOI)",
+            "suspected_hardware": "Interposer / Sandwich Board Bus",
+            "components": "board",
+        },
+        0x200000: {
+            "description": "USB-C Charging Port Flex Assembly (TAOP)",
+            "suspected_hardware": "USB-C Port Flex Assembly",
+            "components": "charging",
+        },
+        0x400000: {
+            "description": "Front Earpiece / Proximity & Ambient Light Sensor Flex (TAOC)",
+            "suspected_hardware": "Front Earpiece Sensor Flex",
+            "components": "front_als",
+        },
+        0x800000: {
+            "description": "Wireless Charging Coil / MagSafe Assembly (TAOJ)",
+            "suspected_hardware": "Wireless Charging / MagSafe Coil",
+            "components": "wireless",
+        },
+    },
     # iPhone 16 / 17 series (targets d93, d94, d47, d57, d58, d97, d98 ...)
     "ARCH_IPHONE_16_17": {
         0x080000: {
@@ -135,6 +176,16 @@ SMC_BITMASK_ARCHITECTURES = {
                 "description": "Wireless Charging Flex (Back Glass)",
                 "suspected_hardware": "Wireless Charging Flex Back Glass",
                 "components": "wireless",
+            },
+            0x000010: {
+                "description": "Battery Voltage Sensor (TB0V)",
+                "suspected_hardware": "Battery Voltage Sensor (TB0V)",
+                "components": "battery",
+            },
+            0x40000000: {
+                "description": "Battery Thermal Sensor (TB0T)",
+                "suspected_hardware": "Battery Thermal Sensor (TB0T)",
+                "components": "battery",
             },
         },
     # iPhone 13 series (targets d17, d16, d63, d64)
@@ -364,7 +415,15 @@ EXACT_CODES = {
 # (and DEFAULT_GENERIC) keep decomposing the value into their own bit meanings.
 ARCHITECTURE_EXACT_CODES = {
     "ARCH_IPHONE_16_17": {
+        0x89: ("Battery BMS / Smart Battery Fault (0x89 / 137)", "battery"),
         0x300000: ("Charging Port Flex Assembly fault (0x300000)", "charging"),
+    },
+    "ARCH_IPHONE_17": {
+        0x600000: ("USB-C Charging Port Flex Assembly fault (0x600000)", "charging"),
+        0xE00000: ("USB-C Charging Port Flex Assembly fault (0xe00000)", "charging"),
+    },
+    "ARCH_IPHONE_17_AIR": {
+        0x1800000: ("USB-C Charging Port Flex Assembly fault (0x1800000)", "charging"),
     },
     "ARCH_IPHONE_15_PRO": {
         0x300000: ("Charging Port Flex Assembly fault (0x300000)", "charging"),
@@ -390,6 +449,23 @@ SENSOR_HARDWARE_MAP = {
     "gyro": ("Logic Board Gyroscope IC & Power Circuit", "board"),
     "accel": ("Logic Board Accelerometer IC & Bus Circuit", "board"),
     "tw0p": ("Wireless Charging Coil / MagSafe Thermal Sensor Flex", "wireless"),
+    "tg1b": ("Battery Flex / Secondary Thermal Sensor (tg1b)", "battery"),
+    "tg2b": ("Battery Flex / Secondary Thermal Sensor (tg2b)", "battery"),
+    "tn0n": ("NAND Flash Thermal Sensor (tn0n)", "storage"),
+    **{
+        k: ("Logic Board / SoC / PMU Thermal Sensor", "board")
+        for k in (
+            "tp0a", "tp0z", "tp1a", "tp2a", "tp2c", "tp2x", "tp3r", "tp4a",
+            "tp4h", "tp4x", "tp5a", "tp5d", "tp5x", "tpcx",
+            "th0a", "th0f", "th0i", "th0x", "th1a", "th1f", "th1i", "th1x",
+            "th2a", "th2f", "th2i", "th2x", "th3a", "th3f", "th3i", "th3x",
+            "th4a", "th4f", "th4i", "th4x",
+            "tc0a", "tc0f", "tc0i", "tc0x", "tc1a", "tc1f", "tc1i", "tc1x",
+            "tc2a", "tc2f", "tc2i", "tc2x", "tc3a", "tc3f", "tc3i", "tc3x",
+            "tg1a", "tg1x", "tg2a", "tg3x", "tg4a",
+            "ts0a", "ts2a", "ts5a", "ta1a", "ta1x", "te0a", "te0x", "te3a", "te3x", "tecx",
+        )
+    },
 }
 
 # iPad missing-sensor text -> (suspected_hardware text, component key).
@@ -410,17 +486,35 @@ IPAD_SENSOR_HARDWARE_MAP = {
     'ts0p': ('Speaker / Audio Amp Thermal Sensor', 'audio'),
     'tc0d': ('Charging IC / Smart Connector ', 'charge'),
     'tc0p': ('Charging IC / Smart Connector ', 'charge'),
+    'tg1b': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tn0n': ('NAND Flash Thermal Sensor (tn0n)', 'storage'),
+    **{
+        k: ('Mainboard / SoC / PMU Thermal Sensor', 'board')
+        for k in (
+            'tp0z', 'tp1a', 'tp1f', 'tp1x', 'tp2c', 'tp3r', 'tp4a', 'tp4f', 'tp4h', 'tp4x', 'tp5d',
+            'th0a', 'th0f', 'th0x', 'th1a', 'th1f', 'th1x', 'th2a', 'th2f', 'th2x',
+            'tc0a', 'tc0f', 'tc0x', 'tc1a', 'tc1f', 'tc1x', 'tc2a', 'tc2f', 'tc2x',
+            'ts0a', 'ts0f', 'ts0x', 'ts3a', 'ts3f', 'ts3x', 'ta0a', 'ta0f', 'ta0x',
+            'tg2a', 'tg2f', 'tg2x', 'tg3a', 'tg3f',
+        )
+    },
 }
 
 # target/<code> substring -> architecture. Checked in order; first match wins.
 TARGET_CODE_ROUTING = {
+    "d23": "ARCH_IPHONE_17_AIR",
+    "v53": "ARCH_IPHONE_17",
+    "v54": "ARCH_IPHONE_17",
+    "v57": "ARCH_IPHONE_17",
+    "v159": "ARCH_IPHONE_16_17",
+    "v59": "ARCH_IPHONE_16_17",
+    "d48": "ARCH_IPHONE_16_17",
     "d97": "ARCH_IPHONE_16_17",
     "d98": "ARCH_IPHONE_16_17",
     "d93": "ARCH_IPHONE_16_17",
     "d94": "ARCH_IPHONE_16_17",
     "d47": "ARCH_IPHONE_16_17",
     "d57": "ARCH_IPHONE_16_17",
-    "v57": "ARCH_IPHONE_16_17",
     "d83": "ARCH_IPHONE_15_PRO",
     "d84": "ARCH_IPHONE_15_PRO",    
     "d37": "ARCH_IPHONE_15",
@@ -520,6 +614,9 @@ TARGET_CODE_ROUTING = {
     'j621': 'ARCH_IPAD_MX',
     'j720': 'ARCH_IPAD_MX',
     'j721': 'ARCH_IPAD_MX',
+    'j71x': 'ARCH_IPAD_MX',
+    'j72x': 'ARCH_IPAD_MX',
+    'j81x': 'ARCH_IPAD_MX',
 }
 
 # Exact product string ("product" field / "Hardware model:" text, e.g.
@@ -577,10 +674,10 @@ PRODUCT_MAP_ROUTING = {
     "iPhone17,1": "ARCH_IPHONE_16_17",
     "iPhone17,2": "ARCH_IPHONE_16_17",
     "iPhone17,5": "ARCH_IPHONE_16_17",
-    "iPhone18,1": "ARCH_IPHONE_16_17",
-    "iPhone18,2": "ARCH_IPHONE_16_17",
-    "iPhone18,3": "ARCH_IPHONE_16_17",
-    "iPhone18,4": "ARCH_IPHONE_16_17",
+    "iPhone18,1": "ARCH_IPHONE_17",
+    "iPhone18,2": "ARCH_IPHONE_17",
+    "iPhone18,3": "ARCH_IPHONE_17",
+    "iPhone18,4": "ARCH_IPHONE_17_AIR",
     "iPhone18,5": "ARCH_IPHONE_16_17",
     "iPhone19,2": "ARCH_IPHONE_16_17",
     "iPhone19,3": "ARCH_IPHONE_16_17",
@@ -681,6 +778,7 @@ PRODUCT_MAP_ROUTING = {
 # majors 11-16 have no entry and therefore keep the NOT_SUPPORTED signal.
 PRODUCT_GENERATION_FALLBACK = {
     17: "ARCH_IPHONE_16_17",
+    18: "ARCH_IPHONE_17",
 }
 
 # Forward-compatibility floor table for iPads (same semantics as the iPhone
