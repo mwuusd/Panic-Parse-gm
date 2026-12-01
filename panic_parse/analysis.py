@@ -188,9 +188,11 @@ def _analyze_smc_array(panic_string, smc_bitmasks, arch_exact_codes, out):
         # The {5,8} digit range is deliberate: broadening to \d+ would
         # false-match line numbers in paths like target.cpp:250. Decimal
         # forms of sub-byte exact codes (65/161/169) are therefore
-        # unreachable on this fallback path; hex forms work.
+        # unreachable on this fallback path; hex forms work. Require the
+        # direct assert prefix (optional file:line:) so trailing key:val
+        # fields such as fw_status:0x... are never mistaken for sensor bits.
         assert_match = re.search(
-            r"SMC PANIC - ASSERT.*?:?\s*(0x[0-9a-fA-F]+|\b\d{5,8}\b)",
+            r"SMC PANIC - ASSERT(?::\s*(?:[^\s:]+:\d+:\s*)?|\s+)(0x[0-9a-fA-F]+|\b\d{5,8}\b)",
             panic_string,
             re.IGNORECASE,
         )
