@@ -3,7 +3,7 @@
   "types": [
     {
       "type": "SEP-Panic",
-      "match_re": "\\bsep\\b[ \\t]+(?:\\S+[ \\t]+)*\\bpanic\\b",
+      "match_re": "(?:\\bsep\\b[ \\t]+(?:\\S+[ \\t]+)*\\bpanic\\b|AppleSEPManager[ \\t]+panic|SEP[ \\t]+SLEEP[ \\t]+control[ \\t]+reply[ \\t]+timeout|SEP[ \\t]+monitor[ \\t]+error)",
       "is_hardware": true,
       "suspected_hardware": "SEP chip or encrypted hardware components (Face ID / Touch ID module, encrypted Flash/NAND, NFC/Stockholm)",
       "components": "sep",
@@ -21,6 +21,34 @@
           "is_hardware": true,
           "suspected_hardware": "NAND / PMU",
           "components": "storage"
+        },
+        {
+          "type": "SEP-SARS",
+          "match": "SEP Panic: :sars",
+          "is_hardware": true,
+          "suspected_hardware": "SEP / Secure Storage or Encrypted Sensor Bus (SARS)",
+          "components": "sep"
+        },
+        {
+          "type": "SEP-DXIO",
+          "match": "SEP Panic: :dxio",
+          "is_hardware": true,
+          "suspected_hardware": "SEP Display/External I/O Subsystem",
+          "components": "sep"
+        },
+        {
+          "type": "SEP-Monitor-Error",
+          "match": "SEP monitor error",
+          "is_hardware": true,
+          "suspected_hardware": "SEP Hardware Registers / SoC Power Interface",
+          "components": "sep"
+        },
+        {
+          "type": "SEP-Sleep-Timeout",
+          "match": "SEP SLEEP control reply timeout",
+          "is_hardware": true,
+          "suspected_hardware": "SEP / PMU Sleep Mailbox Communication",
+          "components": "sep"
         }
       ]
     },
@@ -93,16 +121,66 @@
           "is_hardware": true,
           "suspected_hardware": "LCD/Display Flex/Display PMIC",
           "components": "display"
+        },
+        {
+          "type": "DCP-History-Buffer",
+          "match": "History buffer not yet allocated",
+          "is_hardware": true,
+          "suspected_hardware": "Display Coprocessor (DCP) / Display Flex or OLED Panel",
+          "components": "display"
+        },
+        {
+          "type": "DCP-MIPI-Timeout",
+          "match_re": "AppleDCPSynopsysMIPIDSIController.*Timing out on commit",
+          "is_hardware": true,
+          "suspected_hardware": "Display MIPI DSI Bus / Display Flex / OLED Panel",
+          "components": "display"
+        },
+        {
+          "type": "DCP-TE-Missing",
+          "match": "TE missing for",
+          "is_hardware": true,
+          "suspected_hardware": "Display Tearing Effect (TE) Sync Signal / Display Flex",
+          "components": "display"
+        },
+        {
+          "type": "DCP-DPTX-HPD1",
+          "match": "No device added after powering on the rails. HPD=1",
+          "is_hardware": true,
+          "suspected_hardware": "USB-C / DisplayPort TX Link or External Display Path",
+          "components": "display"
+        },
+        {
+          "type": "DCP-DPTX-AUX",
+          "match": "AUX4_TRIG BUSY",
+          "is_hardware": true,
+          "suspected_hardware": "DisplayPort AUX Channel / USB-C Port Controller",
+          "components": "display"
+        },
+        {
+          "type": "DCP-Firmware-Assert",
+          "match_re": "(?:apt firmware:|IOMFB:|NO LINK CALLS ALLOWED IN IBOOT)",
+          "is_hardware": true,
+          "suspected_hardware": "Display Firmware / Framebuffer / Display Assembly",
+          "components": "display"
         }
       ]
     },
     {
       "type": "AOP-Panic",
-      "match": "AOP PANIC - ",
+      "match_re": "(?:AOP[ \\t]+(?:PANIC|PREFETCH[ \\t]+ABORT|DATA[ \\t]+ABORT|NMI[ \\t]+FIQ)[ \\t]*-|AOP[ \\t]+NMI:)",
       "is_hardware": true,
       "suspected_hardware": "Always-On Processor: sensor co-processor (SCM) i2c bus failure",
       "components": "board",
       "subtypes": [
+        {
+          "type": "AOP-NMI-Error",
+          "scope": "header",
+          "match": "AOP NMI: No response to AP power notification",
+          "is_hardware": true,
+          "suspected_hardware": "Smart Connector / Charging Port Assembly",
+          "components": "charging"
+        },
         {
           "type": "AOP-SCM-BMP284",
           "scope": "body",
@@ -193,6 +271,69 @@
           "match_re": "SCMController[ \\t]+(\\S+)[ \\t]+\\[[^\\]]*\\][ \\t]*:[ \\t]*global-errors[ \\t]*=[ \\t]*[1-9][0-9]*",
           "suspected_hardware": "Low power sensors & Flex Cable / sensor bus failure",
           "components": "board"
+        },
+        {
+          "type": "AOP-SCM-Header-i2cm",
+          "scope": "body",
+          "match_re": "(?s)\\A[^\\n]*SCMto:i2cm\\d+,\\d+.*?SCMController[ \\t]+\\[[^\\]]*\\][ \\t]*:[ \\t]*global-errors[ \\t]*=[ \\t]*[1-9][0-9]*",
+          "suspected_hardware": "Screen touch / camera module EEPROMs (SCM I2C bus errors)",
+          "components": "board"
+        },
+        {
+          "type": "AOP-Pearl-Pulse",
+          "match": "!pulse pearl",
+          "is_hardware": true,
+          "suspected_hardware": "Face ID / TrueDepth Pearl Sensor Assembly",
+          "components": "front_als"
+        },
+        {
+          "type": "AOP-Sensor-Eiger",
+          "match": "Eiger.cpp",
+          "is_hardware": true,
+          "suspected_hardware": "Motion / Inertial Sensor (Eiger)",
+          "components": "gyro"
+        },
+        {
+          "type": "AOP-Sensor-Meru",
+          "match": "Meru.cpp",
+          "is_hardware": true,
+          "suspected_hardware": "Sensor Subsystem / Motion Bus (Meru)",
+          "components": "board"
+        },
+        {
+          "type": "AOP-Ringbuffer-DRAM",
+          "match_re": "(?:ringbuffer abort|DRAM wdog)",
+          "is_hardware": true,
+          "suspected_hardware": "AOP / SoC DRAM or Ringbuffer Communication",
+          "components": "board"
+        },
+        {
+          "type": "AOP-I2C-Timeout",
+          "match_re": "(?:unexpected i2c timeout|SCMErr:|SCMto:|No pulse on|moly: bad data|SCMController\\.cpp)",
+          "is_hardware": true,
+          "suspected_hardware": "Always-On Processor: sensor co-processor (SCM) i2c bus or sensor failure",
+          "components": "board"
+        },
+        {
+          "type": "AOP-Prefetch-Abort",
+          "match": "AOP PREFETCH ABORT",
+          "is_hardware": true,
+          "suspected_hardware": "Always-On Processor (AOP) / SoC Instruction Fetch Fault",
+          "components": "board"
+        },
+        {
+          "type": "AOP-Data-Abort",
+          "match": "AOP DATA ABORT",
+          "is_hardware": true,
+          "suspected_hardware": "Always-On Processor (AOP) / SoC Data Abort",
+          "components": "board"
+        },
+        {
+          "type": "AOP-NMI-Timeout",
+          "match": "AOP NMI",
+          "is_hardware": true,
+          "suspected_hardware": "Always-On Processor (AOP) Non-Maskable Interrupt / Timeout",
+          "components": "board"
         }
       ]
     },
@@ -208,6 +349,41 @@
           "is_hardware": true,
           "suspected_hardware": "NAND Flash failure (boot task finish-obliteration/fsck exited abnormally)",
           "components": "storage"
+        },
+        {
+          "type": "Userspace-ThermalMonitor-Timeout",
+          "match": "thermalmonitord",
+          "is_hardware": false,
+          "note": "Userspace watchdog timeout waiting for thermalmonitord (software hang or sensor polling stall).",
+          "components": "software"
+        },
+        {
+          "type": "Userspace-Wifi-Timeout",
+          "match": "no successful checkins from wifid",
+          "is_hardware": false,
+          "note": "Userspace watchdog timeout waiting for wifid daemon.",
+          "components": "software"
+        },
+        {
+          "type": "Userspace-CommCenter-Timeout",
+          "match": "no successful checkins from CommCenter",
+          "is_hardware": false,
+          "note": "Userspace watchdog timeout waiting for CommCenter daemon.",
+          "components": "software"
+        },
+        {
+          "type": "Userspace-Media-Timeout",
+          "match": "no successful checkins from mediaserverd",
+          "is_hardware": false,
+          "note": "Userspace watchdog timeout waiting for mediaserverd daemon.",
+          "components": "software"
+        },
+        {
+          "type": "Userspace-UserMgmt-Panic",
+          "match": "userspace panic: UserManagement",
+          "is_hardware": false,
+          "note": "Userspace early boot task UserManagement failure.",
+          "components": "software"
         }
       ]
     },
@@ -220,7 +396,7 @@
     },
     {
       "type": "PMGR-Panic",
-      "match": "pmgr",
+      "match_re": "\\bApplePMGR\\b",
       "is_hardware": true,
       "suspected_hardware": "Power manager (ApplePMGR) deadline failure — board-level power circuit",
       "components": "board"
@@ -238,6 +414,14 @@
       "suspected_hardware": "Halt/restart timed out — dock flex and USB communication circuit.",
       "components": "charging",
       "subtypes": [
+        {
+          "type": "Halt-Panic-11-12",
+          "match_re": "halt/restart[ \\t]+timed[ \\t]+out",
+          "is_hardware": true,
+          "architectures": ["ARCH_IPHONE_11_12"],
+          "suspected_hardware": "Charge Flex / Dock Connector / Battery BMS",
+          "components": "charging"
+        },
         {
           "type": "Halt-Panic-13",
           "match_re": "halt/restart[ \\t]+timed[ \\t]+out",
@@ -266,7 +450,7 @@
           "type": "Halt-Panic-16-17",
           "match_re": "halt/restart[ \\t]+timed[ \\t]+out",
           "is_hardware": true,
-          "architectures": ["ARCH_IPHONE_16_17"],
+          "architectures": ["ARCH_IPHONE_16_17", "ARCH_IPHONE_17", "ARCH_IPHONE_17_AIR"],
           "suspected_hardware": "USB-C Flex / PMU / Multi-point thermistor.",
           "components": "charging"
         }
@@ -277,14 +461,30 @@
       "match_re": "port[ \\t]+enable[ \\t]+failed",
       "is_hardware": true,
       "suspected_hardware": "Baseband or Wi-Fi/BT combo chip (port enable failure)",
-      "components": "rf"
+      "components": "rf",
+      "subtypes": [
+        {
+          "type": "PORT-Fail-Baseband",
+          "match": "AppleBaseband",
+          "is_hardware": true,
+          "suspected_hardware": "Baseband IC / Modem PCIe Port",
+          "components": "rf"
+        },
+        {
+          "type": "PORT-Fail-AMFM",
+          "match": "AppleMultiFunctionManager",
+          "is_hardware": true,
+          "suspected_hardware": "Wi-Fi / BT Combo Chip or Baseband Port Enable Failure",
+          "components": "wireless"
+        }
+      ]
     },
     {
       "type": "I2C-Panic",
       "match_re": "\\bi2c\\d*\\b",
       "is_hardware": true,
-      "suspected_hardware": "I2C bus fault with a display-related target (display-pmu / display-eeprom / mogul-display) — display power rail or flex",
-      "components": "display",
+      "suspected_hardware": "I2C bus fault with target device",
+      "components": "board",
       "subtypes": [
         {
           "type": "I2C-Audio-Panic",
@@ -313,6 +513,78 @@
           "is_hardware": true,
           "suspected_hardware": "Display EEPROM — display power rail or flex",
           "components": "display"
+        },
+        {
+          "type": "I2C-Orion-Panic",
+          "match": "orion-ic",
+          "is_hardware": true,
+          "suspected_hardware": "Orion Power Management / USB-C Charging IC (orion-ic)",
+          "components": "charging"
+        },
+        {
+          "type": "I2C-Tristar-Panic",
+          "match": "tristar",
+          "is_hardware": true,
+          "suspected_hardware": "TriStar / Hydra USB Charging IC",
+          "components": "charging"
+        },
+        {
+          "type": "I2C-Backlight-Panic",
+          "match": "lm3539",
+          "is_hardware": true,
+          "suspected_hardware": "Display Backlight Driver IC (LM3539)",
+          "components": "display"
+        },
+        {
+          "type": "I2C-Audio-Target-Panic",
+          "match_re": "audio-(?:speaker|codec|convoy)",
+          "is_hardware": true,
+          "suspected_hardware": "Audio Amplifier / Speaker / Audio Codec IC",
+          "components": "audio"
+        },
+        {
+          "type": "I2C-ALS-Panic",
+          "match_re": "\\bals-",
+          "is_hardware": true,
+          "suspected_hardware": "Ambient Light Sensor (ALS) Flex / IC",
+          "components": "front_als"
+        },
+        {
+          "type": "I2C-NFC-Panic",
+          "match": "roswell",
+          "is_hardware": true,
+          "suspected_hardware": "NFC / Secure Element Module (Roswell)",
+          "components": "nfc"
+        },
+        {
+          "type": "I2C-Haptics-Panic",
+          "match": "grimaldi",
+          "is_hardware": true,
+          "suspected_hardware": "Taptic Engine / Haptics Driver IC (Grimaldi)",
+          "components": "haptics"
+        }
+      ]
+    },
+    {
+      "type": "SMC-Assert-Panic",
+      "match_re": "SMC PANIC - ASSERT:.*(?:smc/pmu_monitor\\.cpp|drivers/power/drv_pmu_events\\.cpp)",
+      "is_hardware": true,
+      "suspected_hardware": "SMC Power Management Unit (PMU) Assertion Fault",
+      "components": "board",
+      "subtypes": [
+        {
+          "type": "SMC-PMU-Monitor",
+          "match": "smc/pmu_monitor.cpp",
+          "is_hardware": true,
+          "suspected_hardware": "PMU Health Monitor / SPMI Power Rail Fault",
+          "components": "board"
+        },
+        {
+          "type": "SMC-PMU-DVC-Error",
+          "match": "drv_pmu_events.cpp",
+          "is_hardware": true,
+          "suspected_hardware": "PMU Buck DVC Voltage Scaling Rail Fault",
+          "components": "board"
         }
       ]
     },
@@ -358,7 +630,7 @@
         {
           "type": "APCIE-Baseband-Error",
           "scope": "header",
-          "match": "apcie[2:baseband-pcie]",
+          "match_re": "apcie\\[\\d+:baseband-pcie\\]",
           "is_hardware": true,
           "suspected_hardware": "Baseband IC or PMU",
           "components": "board"
@@ -394,14 +666,6 @@
           "is_hardware": true,
           "suspected_hardware": "WLAN/BT",
           "components": "board"
-        },
-        {
-          "type": "AOP-NMI-Error",
-          "scope": "header",
-          "match": "AOP NMI: No response to AP power notification",
-          "is_hardware": true,
-          "suspected_hardware": "Smart Connector / Charging Port Assembly",
-          "components": "charging"
         },
         {
           "type": "BUSY-LCD",
@@ -602,6 +866,222 @@
           "is_hardware": true,
           "suspected_hardware": "Dual-layer Mainboard/CPU chip",
           "components": "board"
+        },
+        {
+          "type": "BUSY-Mesa",
+          "scope": "header",
+          "match_re": "busy timeout.*'mesa'",
+          "is_hardware": true,
+          "suspected_hardware": "Touch ID / Mesa Fingerprint Sensor Flex or Home Button",
+          "components": "touchid"
+        },
+        {
+          "type": "BUSY-BatteryAuth",
+          "scope": "header",
+          "match_re": "busy timeout.*'AppleBatteryAuth'",
+          "is_hardware": true,
+          "suspected_hardware": "Battery Authentication IC / Battery Flex Connector",
+          "components": "battery"
+        },
+        {
+          "type": "BUSY-Charger-USBC",
+          "scope": "header",
+          "match_re": "busy timeout.*(?:'smc-charger'|'Port-USB-C'|'atc-phy')",
+          "is_hardware": true,
+          "suspected_hardware": "USB-C Charging Port / Charger IC / PHY",
+          "components": "charging"
+        },
+        {
+          "type": "BUSY-IMU-Haptics",
+          "scope": "header",
+          "match_re": "busy timeout.*(?:'imu'|'grimaldi-control'|'AppleHapticsSupportArcEEPROM')",
+          "is_hardware": true,
+          "suspected_hardware": "Inertial Measurement Unit (Gyro/Accel) / Haptics EEPROM",
+          "components": "gyro"
+        },
+        {
+          "type": "APCIE-WLAN-Error",
+          "scope": "header",
+          "match_re": "(?:apcie\\[\\d+:wlan\\]|WiFi/BT PCIe hardware completion timeout)",
+          "is_hardware": true,
+          "suspected_hardware": "Wi-Fi / Bluetooth Combo Module PCIe Bus",
+          "components": "wireless"
+        },
+        {
+          "type": "OLYHAL-PCIe-Timeout",
+          "scope": "header",
+          "match": "AppleOLYHALPortInterfacePCIe",
+          "is_hardware": true,
+          "suspected_hardware": "Wi-Fi / Bluetooth Combo Module PCIe HAL Timeout",
+          "components": "wireless"
+        },
+        {
+          "type": "SPMI-Bus-Error",
+          "scope": "header",
+          "match_re": "Apple(?:Gen\\d+)?SPMIController\\[(?:aop-)?spmi\\d+\\]",
+          "is_hardware": true,
+          "suspected_hardware": "PMU / Dual-layer Mainboard SPMI Bus",
+          "components": "board"
+        },
+        {
+          "type": "Audio-DAC-Error",
+          "scope": "header",
+          "match_re": "(?:AppleCS42L77Audio|_enableHalogen)",
+          "is_hardware": true,
+          "suspected_hardware": "Audio Codec / DAC IC (CS42L77)",
+          "components": "audio"
+        },
+        {
+          "type": "MIPI-DSI-Commit-Timeout",
+          "scope": "header",
+          "match": "AppleSynopsysMIPIDSIController",
+          "is_hardware": true,
+          "suspected_hardware": "Display MIPI DSI Bus / Display Assembly",
+          "components": "display"
+        },
+        {
+          "type": "ANS-Recoverable-Panic",
+          "scope": "header",
+          "match": "ANS Recoverable Panic",
+          "is_hardware": true,
+          "suspected_hardware": "NAND Flash / Storage Processor (ANS)",
+          "components": "storage"
+        },
+        {
+          "type": "NVMe-Fatal-Error",
+          "scope": "header",
+          "match_re": "nvme:.*Fatal error",
+          "is_hardware": true,
+          "suspected_hardware": "NAND Flash / NVMe Storage Controller",
+          "components": "storage"
+        },
+        {
+          "type": "SOCHOT-AppleSocHot",
+          "scope": "header",
+          "match_re": "AppleSocHot:\\s*Hot Hot Hot",
+          "is_hardware": true,
+          "suspected_hardware": "SoC Overheating / Thermal Sensor or Mainboard Power Short",
+          "components": "board"
+        },
+        {
+          "type": "AMCC-Memory-Error",
+          "scope": "header",
+          "match_re": "\\bAMCC\\d+\\b",
+          "is_hardware": true,
+          "suspected_hardware": "SoC Memory Controller / DRAM RAM Chip",
+          "components": "board"
+        },
+        {
+          "type": "DART-PCIe-Error",
+          "scope": "header",
+          "match_re": "\\bdart-apcie\\d+\\b",
+          "is_hardware": true,
+          "suspected_hardware": "PCIe IOMMU (DART) / Baseband or Wi-Fi Bus",
+          "components": "board"
+        },
+        {
+          "type": "SEP-Util-Exited",
+          "scope": "header",
+          "match_re": "seputil\\[\\d+\\] exited",
+          "is_hardware": true,
+          "suspected_hardware": "SEP / Encrypted Storage Utility Initialization Failure",
+          "components": "sep"
+        },
+        {
+          "type": "PCIE-Port-Disabling",
+          "scope": "header",
+          "match": "PCIe config space access",
+          "is_hardware": true,
+          "suspected_hardware": "PCIe Subsystem / Baseband or WLAN Port Access Fault",
+          "components": "board"
+        },
+        {
+          "type": "BUSY-RootDomain",
+          "scope": "header",
+          "match_re": "busy timeout.*'RootDomainUserClient'",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Root-Snapshot-Missing",
+          "scope": "header",
+          "match_re": "(?:Failed to find the root snapshot|rootvp not authenticated)",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Initproc-Exited",
+          "scope": "header",
+          "match": "initproc exited",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Mbuf-Watchdog-Panic",
+          "scope": "header",
+          "match": "mbuf_watchdog:",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Kernel-Watchdog-Timeout",
+          "scope": "header",
+          "match": "watchdog timeout: no checkins from watchdogd",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Kernel-Heap-Corruption",
+          "scope": "header",
+          "match": "element modified after free",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Kernel-PAC-Failure",
+          "scope": "header",
+          "match": "PAC failure from kernel",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Kernel-Pmap-Fault",
+          "scope": "header",
+          "match_re": "(?:ptep_get_ptd|pmap_recycle_page|Undefined kernel instruction)",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "KeyStore-Inactivity-Timeout",
+          "scope": "header",
+          "match": "max inactivity window expired",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Tightbeam-Fatal",
+          "scope": "header",
+          "match": "TB_FATAL:",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
+        },
+        {
+          "type": "Cellular-PDP-Pool-Exhausted",
+          "scope": "header",
+          "match": "skc.kmd.PDP",
+          "is_hardware": false,
+          "suspected_hardware": "",
+          "components": "software"
         }
       ]
     }
