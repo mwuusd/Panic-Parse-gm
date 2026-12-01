@@ -33,3 +33,6 @@ docs/
 # Log files
 logs/
 mclogs/
+
+# Git worktrees
+.worktrees/
