@@ -9,8 +9,8 @@ Useful for repair-shop triage: point it at a panic log, get "which flex/board co
 ## Features
 
 - **`.ips` format handling** — real panic logs are two concatenated JSON documents (a one-line metadata header, then the pretty-printed body); the parser splits and extracts `product` and `panicString` correctly.
-- **Architecture-aware bitmask decoding** — maps `(target code, device model)` to the right SMC bitmask table per device family (iPhone 11/12, 13, 14, 14 Pro, 15, 15 Pro, 16/16e/17e, 17, 17 Air; iPad 5/6/M-series). **Supported ranges: iPhone 11 and later, iPad 5th generation and later** — older iPhones route to a generic table, and unlisted devices from the newest known generation onward inherit that generation's layout (forward compatible with new releases); iPod / Watch / AppleTV report `Not Supported` without any decoding.
-- **Declarative panic-type registry** — non-SMC panic types (display-coprocessor, AOP sensor bus, SEP, I2C bus faults, baseband/Wi-Fi-BT port-enable, NAND boot failure, power-management timeouts, SoC watchdog, kernel software abort) are declared in an external `panic_types.json`; **adding a new panic type is a pure data edit with no code changes**. Supports per-type subtypes, platform gating, per-platform hardware attribution, body-scope matching, and a last-resort `General-Panic` fallback for logs nothing else classifies.
+- **Architecture-aware bitmask decoding** — maps `(target code, device model)` to the right SMC bitmask table per device family (iPhone 11/12, 13, 14, 14 Pro, 15, 15 Pro, 16/16e/17e [`ARCH_IPHONE_16_17`], 17 [`ARCH_IPHONE_17`], 17 Air [`ARCH_IPHONE_17_AIR`]; iPad 5/6/M-series). **Supported ranges: iPhone 11 and later, iPad 5th generation and later** — older iPhones route to a generic table, and unlisted devices from the newest known generation onward inherit that generation's layout (forward compatible with new releases); iPod / Watch / AppleTV report `Not Supported` without any decoding.
+- **Declarative panic-type registry** — non-SMC panic types (display-coprocessor, AOP sensor bus, SEP, I2C bus faults, baseband/Wi-Fi-BT port-enable, NAND boot failure, power-management timeouts, SMC PMU assertions, SoC watchdog, kernel software abort) are declared in an external `panic_types.json`; **adding a new panic type is a pure data edit with no code changes**. Supports per-type subtypes, platform gating, per-platform hardware attribution, body-scope matching, and a last-resort `General-Panic` fallback for logs nothing else classifies.
 - **Multiple detection branches** — SMC sensor-array bitmask codes (hex or decimal, multi-value), exact-match codes (battery gas-gauge faults), `missing sensor(s)` text, and `SMC_VAL_ABSENT` assertions. Newer iOS versions report codes in decimal (e.g. `1048576`); all values are normalized to hex (`0x100000`) before decomposition.
 - **Component-level diagnosis** — every matched entry is reduced to a component key (`charging`, `front_als`, `wireless`, `battery`, `interposer`, `board`, `gyro`, `display`, `sep`, `rf`, `storage`, `audio`, or any custom key), emitted in the `components` list for reporting and statistics.
 - **Zero dependencies** — Python 3.13, standard library only. No build, no install.
@@ -80,10 +80,10 @@ There is also a smoke command (`python panic_parse.py`) that prints one syntheti
 |---|---|---|
 | `timestamp` | str | panic time from the log's metadata header (e.g. `"2026-09-10 06:31:46.00 -0700"`); `"Unknown"` when absent |
 | `is_hardware_panic` | bool | True if any hardware-failure branch matched |
-| `panic_type` | str | the diagnosis: an SMC type (`SMC_ARRAY_BITMASK`, `WATCHDOG_MISSING_SENSOR`, `SMC_ASSERTION_ABSENT`), a registry type (`SEP-Panic`, `DCP-Panic`, `AOP-SCM-…`, `Halt-Panic-14`, …), `General-Panic` when nothing else classified the log, or `Not Supported` for non-iPhone devices |
+| `panic_type` | str | the diagnosis: an SMC type (`SMC_ARRAY_BITMASK`, `WATCHDOG_MISSING_SENSOR`, `SMC_ASSERTION_ABSENT`), a registry type or subtype (`SEP-Panic`, `DCP-Panic`, `AOP-SCM-…`, `Halt-Panic-16-17`, `SMC-PMU-Monitor`, `APCIE-WLAN-Error`, …), `General-Panic` when nothing else classified the log, or `Not Supported` for non-iPhone devices |
 | `device_model` | str | e.g. `iPhone15,4` (from the log's `product` field, or `Hardware model:` text fallback) |
 | `target_code` | str | internal Apple target identifier, e.g. `d37` — used for architecture routing |
-| `matched_architecture` | str | which bitmask table was applied, e.g. `ARCH_IPHONE_16_17` (or `NOT_SUPPORTED`) |
+| `matched_architecture` | str | which bitmask table was applied, e.g. `ARCH_IPHONE_16_17`, `ARCH_IPHONE_17`, `ARCH_IPHONE_17_AIR` (or `NOT_SUPPORTED`) |
 | `detected_codes` | list | normalized hex codes from the sensor array, e.g. `["0x300000"]` |
 | `missing_sensors` | list | sensor IDs from `missing sensor(s)` lines or `!= SMC_VAL_ABSENT` assertions |
 | `suspected_hardware` | list | human-readable description of each suspected failure, with the responsible bit |
@@ -256,10 +256,10 @@ No logic changes anywhere else. The `components` field is a free-form key shown 
 ## Testing
 
 ```bash
-python -m unittest          # unit tests + mclogs corpus regression (auto-skipped when mclogs/ is empty)
+python -m unittest          # unit tests + mclogs corpus regression (auto-skipped when mclogs/ is empty or absent)
 ```
 
-The suite covers the real AOP panic logs in `logs/` end-to-end (dynamic `AOP-SCM-<controller>` naming from the handler dump, zero-error and no-handler fallbacks — asserted for whichever fixtures are present), and, when the `mclogs/` corpus is present, all of its files as a golden mapping (filename → expected `panic_type`; the golden tests auto-skip while the directory is empty). Plus synthetic cases for every branch: registry subtypes / platform gating / matching scope / capture-group names / per-platform components, corrupt-JSON field recovery, decimal codes, multi-value arrays, missing sensors, assertions, exact codes, null JSON values, routing precedence, and registry validation errors. Run it after any change — especially after editing `panic_types.json`.
+The suite covers `.ips` parsing and truncated-`panicString` recovery (`test_parsing.py`), architecture routing, SMC bitmask/exact-code decoding, and sensor-map lookups (`test_routing_and_data.py`), and registry/analysis guards and subtypes — including `SMC-Assert-Panic` precedence, `PMGR-Panic` word-boundary matching, `I2C`/`AOP`/`Halt` subtypes, and `General-Panic` hardware/software priority (`test_registry_and_analysis.py`). When `.ips` files are present under `mclogs/` (checked at the repo root, or the parent repo root when running inside a git worktree), `test_mclogs_corpus.py` runs full-corpus invariant checks (`General-Panic` count = 0, non-empty hardware attribution for all `is_hardware_panic == True` logs, and zero `PMGR-Panic` false positives on `linkpmgrsts` logs) and auto-skips when the corpus is empty or absent. Run it after any change — especially after editing `panic_types.json`.
 
 ## Repository layout
 
@@ -267,15 +267,14 @@ The suite covers the real AOP panic logs in `logs/` end-to-end (dynamic `AOP-SCM
 panic_parse/            # the package (see Architecture)
 panic_parse.py          # compat shim (CLI delegate + smoke)
 panic_types.json        # declarative panic-type registry (edit this to add types)
-tests/                  # unittest suite
-logs/                   # real .ips fixtures (AOP / SMC / missing-sensor scenarios)
-mclogs/                 # golden-mapping corpus location (currently empty; tests skip)
+tests/                  # local unittest suite (git-ignored)
+mclogs/                 # optional .ips corpus for full-corpus regression (git-ignored; tests skip when empty/absent)
 docs/superpowers/       # design specs and implementation plans
 ```
 
 ## Limitations
 
 - Diagnosis is heuristic — `components`/`suspected_hardware` indicate the *most likely* failed component, not a guarantee. Always confirm with diode-mode/continuity measurements before replacing parts.
-- Supported: iPhone 11 and later, iPad 5th generation and later. Older iPhones get generic (`DEFAULT_GENERIC`) decoding; unlisted devices at or above the newest known generation inherit a threshold bitmask layout (iPhone major 17 → `ARCH_IPHONE_16_17`, iPhone major ≥ 18 → `ARCH_IPHONE_17`, iPad major ≥ 17 → `ARCH_IPAD_MX`), so newly released models diagnose without a data edit; unlisted majors in between keep the `Not Supported` signal. iPod / Watch / AppleTV are `Not Supported`.
+- Supported: iPhone 11 and later, iPad 5th generation and later. Older iPhones get generic (`DEFAULT_GENERIC`) decoding; explicit newer-generation mappings cover `iPhone18,1/2/3` → `ARCH_IPHONE_17`, `iPhone18,4` → `ARCH_IPHONE_17_AIR`, and `iPhone17,x` / `iPhone18,5` / `iPhone19,x` → `ARCH_IPHONE_16_17`, while unlisted devices at or above the newest known generation inherit a threshold bitmask layout (iPhone major 17 → `ARCH_IPHONE_16_17`, iPhone major ≥ 18 → `ARCH_IPHONE_17`, iPad major ≥ 17 → `ARCH_IPAD_MX`), so newly released models diagnose without a data edit; unlisted majors in between keep the `Not Supported` signal. iPod / Watch / AppleTV are `Not Supported`.
 - Missing-sensor meanings are platform-specific: the same sensor (e.g. `tg0b`) can map to different hardware on iPad vs iPhone (`IPAD_SENSOR_HARDWARE_MAP` vs `SENSOR_HARDWARE_MAP`).
 - Exact codes match hex form only on the `SMC PANIC - ASSERT` fallback path (decimal two-digit forms are unreachable there by design — see the comment in `analysis.py`).
