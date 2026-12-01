@@ -487,6 +487,11 @@ IPAD_SENSOR_HARDWARE_MAP = {
     'tc0d': ('Charging IC / Smart Connector ', 'charge'),
     'tc0p': ('Charging IC / Smart Connector ', 'charge'),
     'tg1b': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tg2a': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tg2f': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tg2x': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tg3a': ('Mainboard Core / GPU Power Area NTC', 'board'),
+    'tg3f': ('Mainboard Core / GPU Power Area NTC', 'board'),
     'tn0n': ('NAND Flash Thermal Sensor (tn0n)', 'storage'),
     **{
         k: ('Mainboard / SoC / PMU Thermal Sensor', 'board')
@@ -495,7 +500,6 @@ IPAD_SENSOR_HARDWARE_MAP = {
             'th0a', 'th0f', 'th0x', 'th1a', 'th1f', 'th1x', 'th2a', 'th2f', 'th2x',
             'tc0a', 'tc0f', 'tc0x', 'tc1a', 'tc1f', 'tc1x', 'tc2a', 'tc2f', 'tc2x',
             'ts0a', 'ts0f', 'ts0x', 'ts3a', 'ts3f', 'ts3x', 'ta0a', 'ta0f', 'ta0x',
-            'tg2a', 'tg2f', 'tg2x', 'tg3a', 'tg3f',
         )
     },
 }
@@ -770,12 +774,12 @@ PRODUCT_MAP_ROUTING = {
 
 # Forward-compatibility floor table: an iPhone product NOT listed in
 # PRODUCT_MAP_ROUTING inherits the newest architecture whose key is <= its
-# major number. The key is the *threshold*, not a literal product major, so a
-# single {17: ...} entry also covers 18, 19 and every future generation —
-# newly released iPhones diagnose without a data edit, and the same bitmask
-# layout stays valid while the platform is unchanged. Add a new entry (e.g.
-# {20: "ARCH_IPHONE_20"}) only when a generation introduces a new SMC layout;
-# majors 11-16 have no entry and therefore keep the NOT_SUPPORTED signal.
+# major number. Each key is a *threshold*, not a literal product major:
+# 17 covers major 17 (ARCH_IPHONE_16_17), while 18 covers major 18, 19 and
+# subsequent generations (ARCH_IPHONE_17) while the bitmask layout remains
+# unchanged. Add a new entry (e.g. {20: "ARCH_IPHONE_20"}) only when a
+# generation introduces a new SMC layout; majors 11-16 have no entry and
+# therefore keep the NOT_SUPPORTED signal.
 PRODUCT_GENERATION_FALLBACK = {
     17: "ARCH_IPHONE_16_17",
     18: "ARCH_IPHONE_17",
