@@ -87,10 +87,21 @@ def _recover_fields(content):
     match = re.search(
         r'"panicString"\s*:\s*"((?:[^"\\]|\\.)*)"', content, re.DOTALL
     )
+    unterminated = False
+    if not match:
+        match = re.search(
+            r'"panicString"\s*:\s*"((?:[^"\\]|\\.)*)', content, re.DOTALL
+        )
+        unterminated = match is not None
     if match:
+        literal = match.group(1)
+        if unterminated:
+            trailing_slashes = len(literal) - len(literal.rstrip("\\"))
+            if trailing_slashes % 2 == 1:
+                literal = literal[:-1]
         try:
             recovered["panicString"] = json.loads(
-                '"' + match.group(1) + '"', strict=False
+                '"' + literal + '"', strict=False
             )
         except json.JSONDecodeError:
             pass
